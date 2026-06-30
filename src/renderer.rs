@@ -1,4 +1,4 @@
-use std::io::{self, Write};
+use std::io::{self, Stdout, Write, stdout};
 
 use crossterm::{
     cursor::MoveTo,
@@ -6,14 +6,25 @@ use crossterm::{
     style::{Attribute, Print, ResetColor, SetAttribute, SetBackgroundColor, SetForegroundColor},
 };
 
-use crate::renderer::buffer::{Buffer, Style};
+use crate::renderer::{
+    buffer::{Buffer, Style},
+    terminal::Terminal,
+};
 
 mod buffer;
+mod terminal;
 
 pub struct Renderer<W: Write> {
     out: W,
     front: Buffer,
     back: Buffer,
+}
+
+impl Renderer<Terminal<Stdout>> {
+    pub fn init_default() -> io::Result<Self> {
+        let (width, height) = crossterm::terminal::size()?;
+        Ok(Self::new(Terminal::init(stdout())?, width, height))
+    }
 }
 
 impl<W: Write> Renderer<W> {
