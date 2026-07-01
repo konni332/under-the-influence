@@ -131,8 +131,6 @@ impl<W: Write> Renderer<W> {
             });
         }
         self.back.draw_border(area, Style::default());
-        self.back
-            .set_str(area.x + 2, area.y, " chats ", Style::default());
         Ok(())
     }
     fn render_output_section(
@@ -146,8 +144,6 @@ impl<W: Write> Renderer<W> {
             });
         }
         self.back.draw_border(area, Style::default());
-        self.back
-            .set_str(area.x + 2, area.y, " output ", Style::default());
         Ok(())
     }
     fn render_input_section(&mut self, area: Rect, _state: &InputSectionState) -> RenderResult<()> {
@@ -157,8 +153,6 @@ impl<W: Write> Renderer<W> {
             });
         }
         self.back.draw_border(area, Style::default());
-        self.back
-            .set_str(area.x + 2, area.y, " input ", Style::default());
         Ok(())
     }
 }
