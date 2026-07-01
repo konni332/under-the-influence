@@ -3,12 +3,13 @@ use std::thread;
 use crossterm::event::{self, Event};
 use tokio::sync::mpsc;
 
-mod renderer;
-mod state;
+pub mod input;
+pub mod renderer;
+pub mod state;
 
-const FRAME_RATE: u64 = 30;
+pub const FRAME_RATE: u64 = 30;
 
-fn spawn_input_thread() -> mpsc::UnboundedReceiver<Event> {
+pub fn spawn_input_thread() -> mpsc::UnboundedReceiver<Event> {
     let (tx, rx) = mpsc::unbounded_channel();
 
     thread::spawn(move || {
