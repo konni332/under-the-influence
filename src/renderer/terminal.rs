@@ -1,6 +1,6 @@
 use std::{
     env,
-    io::{self, Write},
+    io::{self, Write, stdout},
 };
 
 use crossterm::{
@@ -11,6 +11,7 @@ use crossterm::{
 
 use crate::renderer::error::RenderResult;
 
+#[derive(Debug)]
 pub struct Terminal<W: Write> {
     inner: W,
     unicode: bool,
@@ -102,4 +103,13 @@ fn detect_unicode_support() -> bool {
         }
     }
     true
+}
+
+pub fn install_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let _ = disable_raw_mode();
+        let _ = execute!(stdout(), LeaveAlternateScreen, Show);
+        default_hook(info);
+    }));
 }

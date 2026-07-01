@@ -2,7 +2,7 @@ use crossterm::style::Color;
 
 use crate::renderer::layout::Rect;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Style {
     pub fg: Color,
     pub bg: Color,
@@ -23,7 +23,7 @@ impl Default for Style {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Cell {
     pub ch: char,
     pub style: Style,
@@ -38,7 +38,7 @@ impl Default for Cell {
     }
 }
 
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Buffer {
     pub width: u16,
     pub height: u16,
@@ -90,7 +90,7 @@ impl Buffer {
     pub fn resize(&mut self, width: u16, height: u16) {
         self.width = width;
         self.height = height;
-        self.cells = vec![Cell::default(); width as usize * height as usize];
+        self.clear();
     }
 
     pub fn diff(&self, other: &Buffer) -> Vec<(u16, u16, Cell)> {
@@ -138,6 +138,6 @@ impl Buffer {
     }
 
     pub fn clear(&mut self) {
-        self.cells.clear();
+        self.cells = vec![Cell::default(); self.width as usize * self.height as usize];
     }
 }

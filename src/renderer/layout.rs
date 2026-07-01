@@ -1,6 +1,6 @@
 use crate::renderer::error::{RenderError, RenderResult};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
     pub x: u16,
     pub y: u16,
@@ -8,7 +8,7 @@ pub struct Rect {
     pub height: u16,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Layout {
     pub sidebar: Rect,
     pub output: Rect,

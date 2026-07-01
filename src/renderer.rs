@@ -16,11 +16,14 @@ use crate::{
     state::{AppState, InputSectionState, OutputSectionState, SideBarState},
 };
 
+pub use terminal::install_panic_hook;
+
 mod buffer;
 mod error;
 mod layout;
 mod terminal;
 
+#[derive(Debug, Clone)]
 pub struct Renderer<W: Write> {
     out: W,
     front: Buffer,

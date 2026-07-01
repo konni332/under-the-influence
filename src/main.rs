@@ -1,13 +1,16 @@
 use std::time::Duration;
 
-use crossterm::event::{Event, KeyCode};
 use tokio::time::interval;
 use uti_core::{
-    FRAME_RATE, input::handle_event, renderer::Renderer, spawn_input_thread, state::AppState,
+    FRAME_RATE,
+    input::{handle_event, spawn_input_thread},
+    renderer::Renderer,
+    state::AppState,
 };
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    uti_core::renderer::install_panic_hook();
     let mut renderer = Renderer::init_default()?;
 
     let state = AppState::default();
@@ -23,9 +26,8 @@ async fn main() -> anyhow::Result<()> {
                 let Some(ev) = maybe_event else {
                     break;
                 };
-                match ev {
-                    Event::Key(key) if key.code == KeyCode::Esc => break,
-                    _ => handle_event(ev, &mut renderer)?,
+                if handle_event(ev, &mut renderer)? {
+                    break;
                 }
             }
         }

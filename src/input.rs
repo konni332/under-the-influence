@@ -1,25 +1,43 @@
-use std::io::Write;
+use std::{io::Write, thread};
 
 use crossterm::event::{
+    self,
     Event::{self},
     KeyCode, KeyEvent,
 };
+use tokio::sync::mpsc;
 
 use crate::renderer::Renderer;
 
-pub fn handle_event<W: Write>(event: Event, renderer: &mut Renderer<W>) -> anyhow::Result<()> {
-    match event {
-        Event::Key(key) => handle_key_event(key)?,
-        Event::Resize(w, h) => renderer.resize(w, h),
-        _ => {}
-    }
-    Ok(())
+pub fn spawn_input_thread() -> mpsc::UnboundedReceiver<Event> {
+    let (tx, rx) = mpsc::unbounded_channel();
+
+    thread::spawn(move || {
+        while let Ok(ev) = event::read() {
+            if tx.send(ev).is_err() {
+                break;
+            }
+        }
+    });
+
+    rx
 }
 
-fn handle_key_event(key: KeyEvent) -> anyhow::Result<()> {
-    match key.code {
-        KeyCode::Esc => unreachable!("should already be handled in main loop"),
-        _ => {}
+/// Returns `true` if the app should quit
+pub fn handle_event<W: Write>(event: Event, renderer: &mut Renderer<W>) -> anyhow::Result<bool> {
+    match event {
+        Event::Key(key) => handle_key_event(key),
+        Event::Resize(w, h) => {
+            renderer.resize(w, h);
+            Ok(false)
+        }
+        _ => Ok(false),
     }
-    Ok(())
+}
+
+fn handle_key_event(key: KeyEvent) -> anyhow::Result<bool> {
+    match key.code {
+        KeyCode::Esc => Ok(true),
+        _ => Ok(false),
+    }
 }
