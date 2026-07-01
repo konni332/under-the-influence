@@ -7,6 +7,9 @@ pub enum RenderError {
 
     #[error("to little space to render '{sprite}'")]
     ToLittleSpace { sprite: String },
+
+    #[error("font error: {0}")]
+    FontError(String),
 }
 
 pub type RenderResult<T> = Result<T, RenderError>;

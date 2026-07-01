@@ -3,14 +3,11 @@ use std::{io::Write, thread};
 use crossterm::event::{
     self,
     Event::{self},
-    KeyCode, KeyEvent,
+    KeyCode, KeyEvent, KeyModifiers,
 };
 use tokio::sync::mpsc;
 
-use crate::{
-    renderer::Renderer,
-    state::{AppState, MenuOption},
-};
+use crate::{renderer::Renderer, state::AppState};
 
 pub fn spawn_input_thread() -> mpsc::UnboundedReceiver<Event> {
     let (tx, rx) = mpsc::unbounded_channel();
@@ -33,6 +30,11 @@ pub fn handle_event<W: Write>(
     renderer: &mut Renderer<W>,
 ) -> anyhow::Result<bool> {
     match event {
+        Event::Key(key)
+            if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) =>
+        {
+            Ok(true)
+        }
         Event::Key(key) => handle_key_event(state, key),
         Event::Resize(w, h) => {
             renderer.resize(w, h);
@@ -61,11 +63,6 @@ fn handle_menu_key_event(state: &mut AppState, key: KeyEvent) -> anyhow::Result<
             state.menu.open = false;
             Ok(false)
         }
-        KeyCode::Enter => match state.menu.selected_option {
-            MenuOption::Quit => Ok(true),
-        },
-        KeyCode::Up => Ok(false),
-        KeyCode::Down => Ok(false),
         _ => Ok(false),
     }
 }
