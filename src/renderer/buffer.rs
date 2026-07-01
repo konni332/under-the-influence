@@ -60,11 +60,10 @@ impl Buffer {
     }
 
     pub fn get(&self, x: u16, y: u16) -> Cell {
-        let index = self.index(x, y);
-        #[cfg(debug_assertions)]
-        assert!(index < self.cells.len());
+        debug_assert!(x < self.width);
+        debug_assert!(y < self.height);
 
-        self.cells[index]
+        self.cells[self.index(x, y)]
     }
 
     pub fn set(&mut self, x: u16, y: u16, ch: char, style: Style) {
@@ -116,7 +115,7 @@ impl Buffer {
         out
     }
     pub fn draw_border(&mut self, area: Rect, style: Style) {
-        if area.width > 2 || area.height < 2 {
+        if area.width < 2 || area.height < 2 {
             return;
         }
         let right = area.x + area.width - 1;
@@ -138,6 +137,6 @@ impl Buffer {
     }
 
     pub fn clear(&mut self) {
-        self.cells = vec![Cell::default(); self.width as usize * self.height as usize];
+        self.cells.fill(Cell::default());
     }
 }

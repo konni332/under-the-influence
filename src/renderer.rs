@@ -52,9 +52,16 @@ impl<W: Write> Renderer<W> {
         &mut self.back
     }
 
+    pub fn invalidate(&mut self) {
+        self.front = Buffer::new(0, 0);
+    }
+
     pub fn resize(&mut self, width: u16, height: u16) {
         self.front.resize(width, height);
         self.back.resize(width, height);
+
+        self.invalidate();
+
         self.layout = compute_layout(width, height).ok();
     }
 
