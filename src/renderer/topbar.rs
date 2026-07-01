@@ -23,6 +23,7 @@ impl<W: Write> Renderer<W> {
         }
         self.back.draw_border(layout.area, Style::default());
         self.render_close_btn(layout.close_btn)?;
+        self.render_toggle_sidebar_btn(layout.side_bar_toggle)?;
         Ok(())
     }
     fn render_close_btn(&mut self, area: Rect) -> RenderResult<()> {
@@ -35,6 +36,16 @@ impl<W: Write> Renderer<W> {
 
         self.back.set_str(area.x + 2, area.y, "close", style);
 
+        Ok(())
+    }
+    fn render_toggle_sidebar_btn(&mut self, area: Rect) -> RenderResult<()> {
+        let style = Style::default();
+        // draw right border
+        for i in 0..area.height {
+            self.back.set(area.x + area.width, area.y + i, '│', style);
+        }
+        // NOTE: we dont draw a left border, assuming it is flush to the left of top bar!
+        self.back.set_str(area.x + 2, area.y, "▐◀", style);
         Ok(())
     }
 }

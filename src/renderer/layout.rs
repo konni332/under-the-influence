@@ -24,6 +24,7 @@ pub struct Layout {
 pub struct TopBarLayout {
     pub area: Rect,
     pub close_btn: Rect,
+    pub side_bar_toggle: Rect,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -135,6 +136,7 @@ pub fn compute_layout(
     let top_bar = Some(TopBarLayout {
         area: topbar_area,
         close_btn: close_btn_rect(topbar_area),
+        side_bar_toggle: toggle_side_bar_rect(topbar_area),
     });
     let input_width = percentage(content_width, 50);
     let input = Some(InputLayout {
@@ -152,15 +154,18 @@ pub fn compute_layout(
         },
     });
 
+    let output_width = percentage(content_width, 50);
+    let output = Some(Rect {
+        x: sidebar_width + percentage(content_width, 25),
+        y: top_bar_height,
+        width: output_width,
+        height: output_height,
+    });
+
     Ok(Layout {
         top_bar,
         sidebar,
-        output: Some(Rect {
-            x: sidebar_width,
-            y: top_bar_height,
-            width: content_width,
-            height: output_height,
-        }),
+        output,
         input,
         menu: None,
     })
@@ -171,6 +176,15 @@ pub fn close_btn_rect(top_bar: Rect) -> Rect {
         x: top_bar.x + top_bar.width.saturating_sub(9),
         y: top_bar.y + 1,
         width: 9,
+        height: top_bar.height.saturating_sub(2),
+    }
+}
+
+pub fn toggle_side_bar_rect(top_bar: Rect) -> Rect {
+    Rect {
+        x: top_bar.x + 1,
+        y: top_bar.y + 1,
+        width: 6,
         height: top_bar.height.saturating_sub(2),
     }
 }

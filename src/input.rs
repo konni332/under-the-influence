@@ -50,7 +50,7 @@ pub fn handle_event<W: Write>(
 
 fn handle_mouse_event<W: Write>(
     mouse: MouseEvent,
-    _state: &mut AppState,
+    state: &mut AppState,
     renderer: &mut Renderer<W>,
 ) -> bool {
     if !matches!(mouse.kind, MouseEventKind::Down(MouseButton::Left)) {
@@ -64,8 +64,16 @@ fn handle_mouse_event<W: Write>(
         return false;
     };
     let close_btn_rect = top_bar.close_btn;
+    if point_in_rect(mouse.column, mouse.row, close_btn_rect) {
+        return true;
+    }
+    let toggle_side_bar_rect = top_bar.side_bar_toggle;
+    if point_in_rect(mouse.column, mouse.row, toggle_side_bar_rect) {
+        state.side_bar.open = !state.side_bar.open;
+        return false;
+    }
 
-    point_in_rect(mouse.column, mouse.row, close_btn_rect)
+    false
 }
 
 fn handle_key_event(state: &mut AppState, key: KeyEvent) -> anyhow::Result<bool> {
