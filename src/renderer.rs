@@ -1,4 +1,4 @@
-use std::io::{self, Stdout, Write, stdout};
+use std::io::{Stdout, Write, stdout};
 
 use crossterm::{
     cursor::MoveTo,
@@ -6,22 +6,30 @@ use crossterm::{
     style::{Attribute, Print, ResetColor, SetAttribute, SetBackgroundColor, SetForegroundColor},
 };
 
-use crate::renderer::{
-    buffer::{Buffer, Style},
-    terminal::Terminal,
+use crate::{
+    renderer::{
+        buffer::{Buffer, Style},
+        error::{RenderError, RenderResult},
+        layout::{Layout, Rect, compute_layout},
+        terminal::Terminal,
+    },
+    state::{AppState, InputSectionState, OutputSectionState, SideBarState},
 };
 
 mod buffer;
+mod error;
+mod layout;
 mod terminal;
 
 pub struct Renderer<W: Write> {
     out: W,
     front: Buffer,
     back: Buffer,
+    layout: Option<Layout>,
 }
 
 impl Renderer<Terminal<Stdout>> {
-    pub fn init_default() -> io::Result<Self> {
+    pub fn init_default() -> RenderResult<Self> {
         let (width, height) = crossterm::terminal::size()?;
         Ok(Self::new(Terminal::init(stdout())?, width, height))
     }
@@ -33,6 +41,7 @@ impl<W: Write> Renderer<W> {
             out,
             front: Buffer::new(width, height),
             back: Buffer::new(width, height),
+            layout: compute_layout(width, height).ok(),
         }
     }
 
@@ -43,9 +52,10 @@ impl<W: Write> Renderer<W> {
     pub fn resize(&mut self, width: u16, height: u16) {
         self.front.resize(width, height);
         self.back.resize(width, height);
+        self.layout = compute_layout(width, height).ok();
     }
 
-    pub fn refresh(&mut self) -> io::Result<()> {
+    pub fn refresh(&mut self) -> RenderResult<()> {
         let changes = self.back.diff(&self.front);
 
         let mut last_style: Option<Style> = None;
@@ -80,6 +90,65 @@ impl<W: Write> Renderer<W> {
 
         self.out.flush()?;
         self.front = self.back.clone();
+        Ok(())
+    }
+
+    pub fn render(&mut self, state: &AppState) -> RenderResult<()> {
+        self.back.clear();
+        match self.layout {
+            Some(layout) => {
+                self.render_sideabr_section(layout.sidebar, &state.side_bar)?;
+                self.render_output_section(layout.output, &state.output_section)?;
+                self.render_input_section(layout.input, &state.input_section)?;
+            }
+            None => self.render_too_small(),
+        }
+
+        self.refresh()
+    }
+
+    fn render_too_small(&mut self) {
+        if self.back.width > 0 && self.back.height > 0 {
+            self.back
+                .set_str(0, 0, "terminal too small", Style::default());
+        }
+    }
+
+    fn render_sideabr_section(&mut self, area: Rect, _state: &SideBarState) -> RenderResult<()> {
+        if area.width < 2 || area.height < 2 {
+            return Err(RenderError::ToLittleSpace {
+                sprite: "sidebar".into(),
+            });
+        }
+        self.back.draw_border(area, Style::default());
+        self.back
+            .set_str(area.x + 2, area.y, " chats ", Style::default());
+        Ok(())
+    }
+    fn render_output_section(
+        &mut self,
+        area: Rect,
+        _state: &OutputSectionState,
+    ) -> RenderResult<()> {
+        if area.width < 2 || area.height < 2 {
+            return Err(RenderError::ToLittleSpace {
+                sprite: "output_section".into(),
+            });
+        }
+        self.back.draw_border(area, Style::default());
+        self.back
+            .set_str(area.x + 2, area.y, " output ", Style::default());
+        Ok(())
+    }
+    fn render_input_section(&mut self, area: Rect, _state: &InputSectionState) -> RenderResult<()> {
+        if area.width < 2 || area.height < 2 {
+            return Err(RenderError::ToLittleSpace {
+                sprite: "intput".into(),
+            });
+        }
+        self.back.draw_border(area, Style::default());
+        self.back
+            .set_str(area.x + 2, area.y, " input ", Style::default());
         Ok(())
     }
 }

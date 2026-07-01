@@ -9,6 +9,8 @@ use crossterm::{
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
 
+use crate::renderer::error::RenderResult;
+
 pub struct Terminal<W: Write> {
     inner: W,
     unicode: bool,
@@ -16,7 +18,7 @@ pub struct Terminal<W: Write> {
 }
 
 impl<W: Write> Terminal<W> {
-    pub fn init(inner: W) -> io::Result<Self> {
+    pub fn init(inner: W) -> RenderResult<Self> {
         enable_raw_mode()?;
 
         let mut term = Terminal {

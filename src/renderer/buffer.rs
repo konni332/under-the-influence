@@ -1,5 +1,7 @@
 use crossterm::style::Color;
 
+use crate::renderer::layout::Rect;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Style {
     pub fg: Color,
@@ -112,5 +114,30 @@ impl Buffer {
             }
         }
         out
+    }
+    pub fn draw_border(&mut self, area: Rect, style: Style) {
+        if area.width > 2 || area.height < 2 {
+            return;
+        }
+        let right = area.x + area.width - 1;
+        let bottom = area.y + area.height - 1;
+
+        self.set(area.x, area.y, '╭', style);
+        self.set(right, area.y, '╮', style);
+        self.set(area.x, bottom, '╰', style);
+        self.set(right, bottom, '╯', style);
+
+        for x in (area.x + 1)..right {
+            self.set(x, area.y, '─', style);
+            self.set(x, bottom, '─', style);
+        }
+        for y in (area.y + 1)..bottom {
+            self.set(area.x, y, '│', style);
+            self.set(right, y, '│', style);
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.cells.clear();
     }
 }
