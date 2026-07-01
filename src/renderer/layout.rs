@@ -1,4 +1,7 @@
-use crate::renderer::error::{RenderError, RenderResult};
+use crate::{
+    renderer::error::{RenderError, RenderResult},
+    state::AppState,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rect {
@@ -10,10 +13,14 @@ pub struct Rect {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Layout {
-    pub sidebar: Rect,
-    pub output: Rect,
-    pub input: Rect,
+    pub sidebar: Option<Rect>,
+    pub top_bar: Option<Rect>,
+    pub output: Option<Rect>,
+    pub input: Option<Rect>,
+    pub menu: Option<Rect>,
 }
+
+const TOP_BAR_MIN_HEIGHT: u16 = 5;
 
 const SIDEBAR_MIN_WIDTH: u16 = 20;
 const SIDEBAR_PCT: u16 = 20;
@@ -24,54 +31,110 @@ const OUTPUT_MIN_HEIGHT: u16 = 5;
 const INPUT_MIN_HEIGHT: u16 = 3;
 const INPUT_PCT: u16 = 15;
 
+const MENU_MIN_HEIGHT: u16 = 3;
+const MENU_MIN_WIDTH: u16 = 6;
+
 fn percentage(total: u16, pct: u16) -> u16 {
     ((total as u32 * pct as u32) / 100) as u16
 }
 
-pub fn compute_layout(total_width: u16, total_height: u16) -> RenderResult<Layout> {
-    let required_width = SIDEBAR_MIN_WIDTH + OUTPUT_MIN_WIDTH;
+pub fn compute_layout(
+    total_width: u16,
+    total_height: u16,
+    state: &AppState,
+) -> RenderResult<Layout> {
+    if state.menu.open {
+        if total_width < MENU_MIN_WIDTH {
+            return Err(RenderError::ToLittleSpace {
+                sprite: "layout (width)".into(),
+            });
+        }
+        if total_height < MENU_MIN_HEIGHT {
+            return Err(RenderError::ToLittleSpace {
+                sprite: "layout (height)".into(),
+            });
+        }
+
+        return Ok(Layout {
+            menu: Some(Rect {
+                x: 0,
+                y: 0,
+                width: total_width,
+                height: total_height,
+            }),
+            sidebar: None,
+            top_bar: None,
+            output: None,
+            input: None,
+        });
+    }
+
+    let sidebar_open = state.side_bar.open;
+    let sidebar_min_width = if sidebar_open { SIDEBAR_MIN_WIDTH } else { 0 };
+
+    let required_width = sidebar_min_width + OUTPUT_MIN_WIDTH;
     if total_width < required_width {
         return Err(RenderError::ToLittleSpace {
             sprite: "layout (width)".into(),
         });
     }
 
-    let required_height = OUTPUT_MIN_HEIGHT + INPUT_MIN_HEIGHT;
+    let required_height = TOP_BAR_MIN_HEIGHT + OUTPUT_MIN_HEIGHT + INPUT_MIN_HEIGHT;
     if total_height < required_height {
         return Err(RenderError::ToLittleSpace {
             sprite: "layout (height)".into(),
         });
     }
 
-    let sidebar_width = percentage(total_width, SIDEBAR_PCT)
-        .max(SIDEBAR_MIN_WIDTH)
-        .min(total_width - OUTPUT_MIN_WIDTH);
+    let top_bar_height = TOP_BAR_MIN_HEIGHT;
+    let remaining_height = total_height - top_bar_height;
 
-    let input_height = percentage(total_height, INPUT_PCT)
+    let sidebar_width = if sidebar_open {
+        percentage(total_width, SIDEBAR_PCT)
+            .max(SIDEBAR_MIN_WIDTH)
+            .min(total_width - OUTPUT_MIN_WIDTH)
+    } else {
+        0
+    };
+
+    let input_height = percentage(remaining_height, INPUT_PCT)
         .max(INPUT_MIN_HEIGHT)
-        .min(total_height - OUTPUT_MIN_HEIGHT);
+        .min(remaining_height - OUTPUT_MIN_HEIGHT);
 
-    let output_height = total_height - input_height;
+    let output_height = remaining_height - input_height;
     let content_width = total_width - sidebar_width;
 
+    let sidebar = if sidebar_open {
+        Some(Rect {
+            x: 0,
+            y: top_bar_height,
+            width: sidebar_width,
+            height: remaining_height,
+        })
+    } else {
+        None
+    };
+
     Ok(Layout {
-        sidebar: Rect {
+        top_bar: Some(Rect {
             x: 0,
             y: 0,
-            width: sidebar_width,
-            height: total_height,
-        },
-        output: Rect {
+            width: total_width,
+            height: top_bar_height,
+        }),
+        sidebar,
+        output: Some(Rect {
             x: sidebar_width,
-            y: 0,
+            y: top_bar_height,
             width: content_width,
             height: output_height,
-        },
-        input: Rect {
+        }),
+        input: Some(Rect {
             x: sidebar_width,
-            y: output_height,
+            y: top_bar_height + output_height,
             width: content_width,
             height: input_height,
-        },
+        }),
+        menu: None,
     })
 }

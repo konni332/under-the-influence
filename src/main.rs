@@ -13,7 +13,7 @@ async fn main() -> anyhow::Result<()> {
     uti_core::renderer::install_panic_hook();
     let mut renderer = Renderer::init_default()?;
 
-    let state = AppState::default();
+    let mut state = AppState::default();
 
     let mut events = spawn_input_thread();
     let mut ticker = interval(Duration::from_millis(1000 / FRAME_RATE));
@@ -26,7 +26,7 @@ async fn main() -> anyhow::Result<()> {
                 let Some(ev) = maybe_event else {
                     break;
                 };
-                if handle_event(ev, &mut renderer)? {
+                if handle_event(ev, &mut state, &mut renderer)? {
                     break;
                 }
             }

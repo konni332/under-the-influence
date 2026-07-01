@@ -10,17 +10,19 @@ use crate::{
     renderer::{
         buffer::{Buffer, Style},
         error::{RenderError, RenderResult},
-        layout::{Layout, Rect, compute_layout},
+        layout::{Rect, compute_layout},
         terminal::Terminal,
     },
-    state::{AppState, InputSectionState, OutputSectionState, SideBarState},
+    state::{AppState, OutputSectionState, SideBarState, TopBarState},
 };
 
 pub use terminal::install_panic_hook;
 
 mod buffer;
 mod error;
+mod input_section;
 mod layout;
+mod menu;
 mod terminal;
 
 #[derive(Debug, Clone)]
@@ -28,7 +30,6 @@ pub struct Renderer<W: Write> {
     out: W,
     front: Buffer,
     back: Buffer,
-    layout: Option<Layout>,
 }
 
 impl Renderer<Terminal<Stdout>> {
@@ -44,7 +45,6 @@ impl<W: Write> Renderer<W> {
             out,
             front: Buffer::new(width, height),
             back: Buffer::new(width, height),
-            layout: compute_layout(width, height).ok(),
         }
     }
 
@@ -61,8 +61,6 @@ impl<W: Write> Renderer<W> {
         self.back.resize(width, height);
 
         self.invalidate();
-
-        self.layout = compute_layout(width, height).ok();
     }
 
     pub fn refresh(&mut self) -> RenderResult<()> {
@@ -105,11 +103,24 @@ impl<W: Write> Renderer<W> {
 
     pub fn render(&mut self, state: &AppState) -> RenderResult<()> {
         self.back.clear();
-        match self.layout {
+        let layout = compute_layout(self.back.width, self.back.height, state).ok();
+        match layout {
             Some(layout) => {
-                self.render_sideabr_section(layout.sidebar, &state.side_bar)?;
-                self.render_output_section(layout.output, &state.output_section)?;
-                self.render_input_section(layout.input, &state.input_section)?;
+                if let Some(menu_rect) = layout.menu {
+                    self.render_menu(menu_rect, &state.menu)?;
+                }
+                if let Some(topbar_rect) = layout.top_bar {
+                    self.render_top_bar_section(topbar_rect, &state.top_bar)?;
+                }
+                if let Some(sidebar_rect) = layout.sidebar {
+                    self.render_sideabr_section(sidebar_rect, &state.side_bar)?;
+                }
+                if let Some(output_rect) = layout.output {
+                    self.render_output_section(output_rect, &state.output_section)?;
+                }
+                if let Some(input_rect) = layout.input {
+                    self.render_input_section(input_rect, &state.input_section)?;
+                }
             }
             None => self.render_too_small(),
         }
@@ -143,10 +154,9 @@ impl<W: Write> Renderer<W> {
                 sprite: "output_section".into(),
             });
         }
-        self.back.draw_border(area, Style::default());
         Ok(())
     }
-    fn render_input_section(&mut self, area: Rect, _state: &InputSectionState) -> RenderResult<()> {
+    fn render_top_bar_section(&mut self, area: Rect, _state: &TopBarState) -> RenderResult<()> {
         if area.width < 2 || area.height < 2 {
             return Err(RenderError::ToLittleSpace {
                 sprite: "intput".into(),
