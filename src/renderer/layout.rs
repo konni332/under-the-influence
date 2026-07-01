@@ -16,7 +16,7 @@ pub struct Layout {
     pub sidebar: Option<Rect>,
     pub top_bar: Option<TopBarLayout>,
     pub output: Option<Rect>,
-    pub input: Option<Rect>,
+    pub input: Option<InputLayout>,
     pub menu: Option<Rect>,
 }
 
@@ -24,6 +24,12 @@ pub struct Layout {
 pub struct TopBarLayout {
     pub area: Rect,
     pub close_btn: Rect,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InputLayout {
+    pub area: Rect,
+    pub text_area: Rect,
 }
 
 const TOP_BAR_MIN_HEIGHT: u16 = 3;
@@ -130,6 +136,21 @@ pub fn compute_layout(
         area: topbar_area,
         close_btn: close_btn_rect(topbar_area),
     });
+    let input_width = percentage(content_width, 50);
+    let input = Some(InputLayout {
+        area: Rect {
+            x: sidebar_width + percentage(content_width, 25),
+            y: top_bar_height + output_height,
+            width: input_width,
+            height: input_height,
+        },
+        text_area: Rect {
+            x: sidebar_width + 4,
+            y: top_bar_height + output_height + 1,
+            width: input_width - 5,
+            height: input_height - 2,
+        },
+    });
 
     Ok(Layout {
         top_bar,
@@ -140,12 +161,7 @@ pub fn compute_layout(
             width: content_width,
             height: output_height,
         }),
-        input: Some(Rect {
-            x: sidebar_width,
-            y: top_bar_height + output_height,
-            width: content_width,
-            height: input_height,
-        }),
+        input,
         menu: None,
     })
 }

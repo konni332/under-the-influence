@@ -1,4 +1,4 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct AppState {
     pub menu: MenuState,
     pub side_bar: SideBarState,
@@ -30,5 +30,9 @@ pub struct TopBarState {}
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct OutputSectionState {}
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct InputSectionState {}
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct InputSectionState {
+    pub input_text: String,
+    pub scroll_line: u16,
+    pub focused: bool,
+}
