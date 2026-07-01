@@ -5,6 +5,7 @@ use std::{
 
 use crossterm::{
     cursor::{Hide, Show},
+    event::{DisableMouseCapture, EnableMouseCapture},
     execute,
     terminal::{EnterAlternateScreen, LeaveAlternateScreen, disable_raw_mode, enable_raw_mode},
 };
@@ -27,7 +28,7 @@ impl<W: Write> Terminal<W> {
             unicode: detect_unicode_support(),
             pending: Vec::new(),
         };
-        execute!(term.inner, EnterAlternateScreen, Hide)?;
+        execute!(term.inner, EnterAlternateScreen, Hide, EnableMouseCapture)?;
         Ok(term)
     }
 }
@@ -67,7 +68,7 @@ impl<W: Write> Write for Terminal<W> {
 
 impl<W: Write> Drop for Terminal<W> {
     fn drop(&mut self) {
-        let _ = execute!(self.inner, Show, LeaveAlternateScreen);
+        let _ = execute!(self.inner, DisableMouseCapture, Show, LeaveAlternateScreen);
         let _ = disable_raw_mode();
     }
 }

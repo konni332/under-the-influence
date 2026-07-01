@@ -3,11 +3,14 @@ use std::{io::Write, thread};
 use crossterm::event::{
     self,
     Event::{self},
-    KeyCode, KeyEvent, KeyModifiers,
+    KeyCode, KeyEvent, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 use tokio::sync::mpsc;
 
-use crate::{renderer::Renderer, state::AppState};
+use crate::{
+    renderer::{Renderer, point_in_rect},
+    state::AppState,
+};
 
 pub fn spawn_input_thread() -> mpsc::UnboundedReceiver<Event> {
     let (tx, rx) = mpsc::unbounded_channel();
@@ -40,8 +43,29 @@ pub fn handle_event<W: Write>(
             renderer.resize(w, h);
             Ok(false)
         }
+        Event::Mouse(mouse) => Ok(handle_mouse_event(mouse, state, renderer)),
         _ => Ok(false),
     }
+}
+
+fn handle_mouse_event<W: Write>(
+    mouse: MouseEvent,
+    _state: &mut AppState,
+    renderer: &mut Renderer<W>,
+) -> bool {
+    if !matches!(mouse.kind, MouseEventKind::Down(MouseButton::Left)) {
+        return false;
+    }
+
+    let Some(layout) = renderer.layout else {
+        return false;
+    };
+    let Some(top_bar) = layout.top_bar else {
+        return false;
+    };
+    let close_btn_rect = top_bar.close_btn;
+
+    point_in_rect(mouse.column, mouse.row, close_btn_rect)
 }
 
 fn handle_key_event(state: &mut AppState, key: KeyEvent) -> anyhow::Result<bool> {

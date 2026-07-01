@@ -14,13 +14,19 @@ pub struct Rect {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Layout {
     pub sidebar: Option<Rect>,
-    pub top_bar: Option<Rect>,
+    pub top_bar: Option<TopBarLayout>,
     pub output: Option<Rect>,
     pub input: Option<Rect>,
     pub menu: Option<Rect>,
 }
 
-const TOP_BAR_MIN_HEIGHT: u16 = 5;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TopBarLayout {
+    pub area: Rect,
+    pub close_btn: Rect,
+}
+
+const TOP_BAR_MIN_HEIGHT: u16 = 3;
 
 const SIDEBAR_MIN_WIDTH: u16 = 20;
 const SIDEBAR_PCT: u16 = 20;
@@ -114,14 +120,19 @@ pub fn compute_layout(
     } else {
         None
     };
+    let topbar_area = Rect {
+        x: 0,
+        y: 0,
+        width: total_width,
+        height: top_bar_height,
+    };
+    let top_bar = Some(TopBarLayout {
+        area: topbar_area,
+        close_btn: close_btn_rect(topbar_area),
+    });
 
     Ok(Layout {
-        top_bar: Some(Rect {
-            x: 0,
-            y: 0,
-            width: total_width,
-            height: top_bar_height,
-        }),
+        top_bar,
         sidebar,
         output: Some(Rect {
             x: sidebar_width,
@@ -137,4 +148,17 @@ pub fn compute_layout(
         }),
         menu: None,
     })
+}
+
+pub fn close_btn_rect(top_bar: Rect) -> Rect {
+    Rect {
+        x: top_bar.x + top_bar.width.saturating_sub(9),
+        y: top_bar.y + 1,
+        width: 9,
+        height: top_bar.height.saturating_sub(2),
+    }
+}
+
+pub fn point_in_rect(x: u16, y: u16, rect: Rect) -> bool {
+    x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height
 }

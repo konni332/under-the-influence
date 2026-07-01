@@ -10,12 +10,13 @@ use crate::{
     renderer::{
         buffer::{Buffer, Style},
         error::{RenderError, RenderResult},
-        layout::{Rect, compute_layout},
+        layout::{Layout, Rect, compute_layout},
         terminal::Terminal,
     },
-    state::{AppState, OutputSectionState, SideBarState, TopBarState},
+    state::{AppState, OutputSectionState, SideBarState},
 };
 
+pub use layout::point_in_rect;
 pub use terminal::install_panic_hook;
 
 mod buffer;
@@ -24,12 +25,14 @@ mod input_section;
 mod layout;
 mod menu;
 mod terminal;
+mod topbar;
 
 #[derive(Debug, Clone)]
 pub struct Renderer<W: Write> {
     out: W,
     front: Buffer,
     back: Buffer,
+    pub layout: Option<Layout>,
 }
 
 impl Renderer<Terminal<Stdout>> {
@@ -45,7 +48,12 @@ impl<W: Write> Renderer<W> {
             out,
             front: Buffer::new(width, height),
             back: Buffer::new(width, height),
+            layout: compute_layout(width, height, &AppState::default()).ok(),
         }
+    }
+    /// Returns `(width, height)`
+    pub fn size(&self) -> (u16, u16) {
+        (self.back.width, self.back.height)
     }
 
     pub fn back_mut(&mut self) -> &mut Buffer {
@@ -101,10 +109,13 @@ impl<W: Write> Renderer<W> {
         Ok(())
     }
 
+    fn update_layout(&mut self, state: &AppState) {
+        self.layout = compute_layout(self.back.width, self.back.height, state).ok();
+    }
     pub fn render(&mut self, state: &AppState) -> RenderResult<()> {
         self.back.clear();
-        let layout = compute_layout(self.back.width, self.back.height, state).ok();
-        match layout {
+        self.update_layout(state);
+        match self.layout {
             Some(layout) => {
                 if let Some(menu_rect) = layout.menu {
                     self.render_menu(menu_rect, &state.menu)?;
@@ -154,15 +165,6 @@ impl<W: Write> Renderer<W> {
                 sprite: "output_section".into(),
             });
         }
-        Ok(())
-    }
-    fn render_top_bar_section(&mut self, area: Rect, _state: &TopBarState) -> RenderResult<()> {
-        if area.width < 2 || area.height < 2 {
-            return Err(RenderError::ToLittleSpace {
-                sprite: "intput".into(),
-            });
-        }
-        self.back.draw_border(area, Style::default());
         Ok(())
     }
 }
